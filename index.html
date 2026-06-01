@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spring Boot 3 JWT Security Starter — Live Demo</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d1117;
+    --bg2: #161b22;
+    --bg3: #21262d;
+    --border: #30363d;
+    --green: #3fb950;
+    --green-dim: #1a4a24;
+    --blue: #58a6ff;
+    --blue-dim: #1c3a5e;
+    --amber: #e3b341;
+    --amber-dim: #4a3600;
+    --red: #f85149;
+    --red-dim: #3d0f0f;
+    --purple: #bc8cff;
+    --text: #e6edf3;
+    --text2: #8b949e;
+    --text3: #484f58;
+    --mono: 'JetBrains Mono', monospace;
+    --display: 'Syne', sans-serif;
+  }
+
+  body { background: var(--bg); color: var(--text); font-family: var(--display); min-height: 100vh; }
+
+  /* HERO */
+  .hero {
+    padding: 80px 40px 60px;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -120px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 400px;
+    background: radial-gradient(ellipse, rgba(63,185,80,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--green-dim); color: var(--green);
+    border: 1px solid rgba(63,185,80,0.3);
+    border-radius: 100px; padding: 6px 16px;
+    font-family: var(--mono); font-size: 12px;
+    margin-bottom: 28px;
+  }
+  .hero-badge span { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+  .hero h1 { font-size: clamp(28px, 5vw, 52px); font-weight: 800; line-height: 1.1; letter-spacing: -0.03em; margin-bottom: 16px; }
+  .hero h1 em { color: var(--green); font-style: normal; }
+  .hero p { color: var(--text2); font-size: 16px; max-width: 540px; margin: 0 auto 36px; line-height: 1.7; font-family: var(--mono); }
+  .stack-pills { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .pill {
+    background: var(--bg3); border: 1px solid var(--border);
+    border-radius: 6px; padding: 5px 12px;
+    font-family: var(--mono); font-size: 12px; color: var(--text2);
+  }
+
+  /* LAYOUT */
+  .container { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+  .section { padding: 60px 0; border-bottom: 1px solid var(--border); }
+  .section-label {
+    font-family: var(--mono); font-size: 11px; color: var(--green);
+    letter-spacing: 0.1em; text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  .section-title { font-size: 26px; font-weight: 700; margin-bottom: 36px; }
+
+  /* STRUCTURE SCREENSHOT */
+  .file-tree {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+  }
+  .file-tree-bar {
+    background: var(--bg3); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; }
+  .dot-red { background: #ff5f57; }
+  .dot-amber { background: #ffbd2e; }
+  .dot-green { background: #28c840; }
+  .file-tree-bar span { font-family: var(--mono); font-size: 12px; color: var(--text2); margin-left: 8px; }
+  .file-tree-body { padding: 20px 24px; font-family: var(--mono); font-size: 13px; line-height: 2; }
+  .fi { color: var(--text2); }
+  .fi-java { color: var(--amber); }
+  .fi-yml { color: var(--blue); }
+  .fi-xml { color: var(--red); }
+  .fi-docker { color: var(--blue); }
+  .fi-dir { color: var(--blue); font-weight: 500; }
+  .fi-md { color: var(--purple); }
+  .indent1 { padding-left: 20px; }
+  .indent2 { padding-left: 40px; }
+  .indent3 { padding-left: 60px; }
+  .indent4 { padding-left: 80px; }
+
+  /* API DEMO */
+  .api-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media(max-width: 700px) { .api-grid { grid-template-columns: 1fr; } }
+
+  .endpoint-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+    cursor: pointer; transition: border-color 0.2s;
+  }
+  .endpoint-card:hover { border-color: var(--green); }
+  .endpoint-card.active { border-color: var(--green); }
+
+  .ep-header {
+    padding: 14px 16px; display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .method {
+    font-family: var(--mono); font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 4px;
+  }
+  .method-post { background: var(--green-dim); color: var(--green); }
+  .method-get  { background: var(--blue-dim); color: var(--blue); }
+  .ep-path { font-family: var(--mono); font-size: 13px; color: var(--text); flex: 1; }
+  .ep-label { font-size: 12px; color: var(--text2); }
+
+  .ep-body { padding: 16px; }
+  .ep-desc { font-family: var(--mono); font-size: 12px; color: var(--text2); margin-bottom: 14px; line-height: 1.6; }
+
+  .code-block {
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 14px;
+    font-family: var(--mono); font-size: 12px; line-height: 1.7;
+    overflow-x: auto;
+  }
+  .code-label { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .k { color: var(--blue); }
+  .s { color: var(--green); }
+  .n { color: var(--amber); }
+  .c { color: var(--text2); }
+
+  /* RESPONSE PANEL */
+  .response-section { margin-top: 40px; }
+  .response-panel {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden;
+  }
+  .response-bar {
+    background: var(--bg3); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; align-items: center; gap: 12px;
+  }
+  .status-badge {
+    font-family: var(--mono); font-size: 12px; font-weight: 700;
+    padding: 3px 10px; border-radius: 4px;
+  }
+  .status-201 { background: var(--green-dim); color: var(--green); }
+  .status-200 { background: var(--blue-dim); color: var(--blue); }
+  .status-401 { background: var(--red-dim); color: var(--red); }
+  .status-204 { background: var(--bg3); color: var(--text2); border: 1px solid var(--border); }
+  .response-time { font-family: var(--mono); font-size: 11px; color: var(--text3); margin-left: auto; }
+  .response-body { padding: 20px 24px; font-family: var(--mono); font-size: 13px; line-height: 1.8; }
+
+  /* FLOW DIAGRAM */
+  .flow { display: flex; align-items: center; gap: 0; flex-wrap: wrap; margin: 24px 0; }
+  .flow-step {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 16px;
+    font-family: var(--mono); font-size: 12px; color: var(--text);
+    white-space: nowrap;
+  }
+  .flow-arrow { color: var(--text3); padding: 0 10px; font-size: 18px; }
+  .flow-step.active-step { border-color: var(--green); color: var(--green); }
+
+  /* SECURITY SECTION */
+  .security-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .sec-card {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 16px 18px;
+  }
+  .sec-icon { font-size: 20px; margin-bottom: 10px; }
+  .sec-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+  .sec-desc { font-family: var(--mono); font-size: 11px; color: var(--text2); line-height: 1.6; }
+
+  /* FOOTER */
+  .footer {
+    padding: 40px; text-align: center;
+    font-family: var(--mono); font-size: 12px; color: var(--text3);
+  }
+  .footer a { color: var(--green); text-decoration: none; }
+  .buy-btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--green); color: #0d1117;
+    font-family: var(--display); font-weight: 700; font-size: 15px;
+    padding: 14px 32px; border-radius: 8px; text-decoration: none;
+    margin: 24px auto; transition: opacity 0.2s;
+  }
+  .buy-btn:hover { opacity: 0.88; }
+
+  /* INTERACTIVE DEMO */
+  .demo-terminal {
+    background: var(--bg2); border: 1px solid var(--border);
+    border-radius: 12px; overflow: hidden; margin-top: 16px;
+  }
+  .terminal-bar {
+    background: var(--bg3); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; align-items: center; gap: 8px;
+  }
+  .terminal-body { padding: 20px 24px; font-family: var(--mono); font-size: 13px; line-height: 1.9; min-height: 200px; }
+  .t-prompt { color: var(--green); }
+  .t-cmd { color: var(--text); }
+  .t-out { color: var(--text2); }
+  .t-success { color: var(--green); }
+  .t-key { color: var(--blue); }
+  .t-val { color: var(--amber); }
+  .t-str { color: var(--green); }
+  .t-num { color: var(--purple); }
+  .t-err { color: var(--red); }
+
+  .try-btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--green-dim); color: var(--green);
+    border: 1px solid rgba(63,185,80,0.3); border-radius: 6px;
+    padding: 8px 16px; font-family: var(--mono); font-size: 12px;
+    cursor: pointer; transition: background 0.15s; margin-top: 10px;
+  }
+  .try-btn:hover { background: rgba(63,185,80,0.15); }
+  .try-btn + .try-btn { margin-left: 8px; }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-badge">
+    <span></span>
+    Live Demo — Spring Boot 3 JWT Security Starter
+  </div>
+  <h1>Production-grade auth<br>in <em>under 10 minutes</em></h1>
+  <p>Built by a Tech Lead with 13 years in banking (BNP Paribas · HSBC · CACIB). Not a tutorial — a real production pattern.</p>
+  <div class="stack-pills">
+    <span class="pill">Java 17</span>
+    <span class="pill">Spring Boot 3.3</span>
+    <span class="pill">Spring Security 6</span>
+    <span class="pill">JWT HMAC-SHA256</span>
+    <span class="pill">Refresh Tokens</span>
+    <span class="pill">Docker Compose</span>
+    <span class="pill">GitLab CI</span>
+    <span class="pill">PostgreSQL</span>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- SCREENSHOT 1 — PROJECT STRUCTURE -->
+  <div class="section">
+    <div class="section-label">Screenshot 1 — Project structure</div>
+    <div class="section-title">Clean, professional Maven layout</div>
+    <div class="file-tree">
+      <div class="file-tree-bar">
+        <div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div>
+        <span>jwt-security-starter — IntelliJ IDEA</span>
+      </div>
+      <div class="file-tree-body">
+        <div class="fi-dir">📁 jwt-security-starter</div>
+        <div class="indent1 fi-dir">📁 src/main/java/com/starter/security</div>
+        <div class="indent2 fi-dir">📁 config</div>
+        <div class="indent3 fi-java">☕ ApplicationConfig.java</div>
+        <div class="indent3 fi-java">☕ SecurityConfig.java</div>
+        <div class="indent3 fi-java">☕ GlobalExceptionHandler.java</div>
+        <div class="indent2 fi-dir">📁 controller</div>
+        <div class="indent3 fi-java">☕ AuthController.java</div>
+        <div class="indent3 fi-java">☕ DemoController.java</div>
+        <div class="indent2 fi-dir">📁 dto</div>
+        <div class="indent3 fi-java">☕ RegisterRequest.java &nbsp;<span class="fi">· LoginRequest · AuthResponse · RefreshTokenRequest</span></div>
+        <div class="indent2 fi-dir">📁 entity</div>
+        <div class="indent3 fi-java">☕ User.java &nbsp;<span class="fi">· Role.java · RefreshToken.java</span></div>
+        <div class="indent2 fi-dir">📁 filter</div>
+        <div class="indent3 fi-java">☕ JwtAuthenticationFilter.java</div>
+        <div class="indent2 fi-dir">📁 repository</div>
+        <div class="indent3 fi-java">☕ UserRepository.java &nbsp;<span class="fi">· RefreshTokenRepository.java</span></div>
+        <div class="indent2 fi-dir">📁 service</div>
+        <div class="indent3 fi-java">☕ AuthService.java &nbsp;<span class="fi">· RefreshTokenService.java</span></div>
+        <div class="indent2 fi-dir">📁 util</div>
+        <div class="indent3 fi-java">☕ JwtUtil.java</div>
+        <div class="indent2 fi-java">☕ JwtSecurityStarterApplication.java</div>
+        <div class="indent1 fi-dir">📁 src/main/resources</div>
+        <div class="indent2 fi-yml">⚙️ application.yml</div>
+        <div class="indent2 fi-yml">⚙️ application-test.yml</div>
+        <div class="indent1 fi-dir">📁 src/test/java/com/starter/security</div>
+        <div class="indent2 fi-java">☕ AuthServiceTest.java</div>
+        <div class="fi-xml">📄 pom.xml</div>
+        <div class="fi-docker">🐳 Dockerfile</div>
+        <div class="fi-docker">🐳 docker-compose.yml</div>
+        <div class="fi-yml">⚙️ .gitlab-ci.yml</div>
+        <div class="fi-md">📝 README.md</div>
+        <div class="fi">&nbsp;&nbsp;.env.example</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREENSHOT 2 — API ENDPOINTS -->
+  <div class="section">
+    <div class="section-label">Screenshot 2 — API endpoints</div>
+    <div class="section-title">4 endpoints · Full auth lifecycle</div>
+
+    <div class="api-grid">
+      <!-- Register -->
+      <div class="endpoint-card active" id="card-register" onclick="showResponse('register')">
+        <div class="ep-header">
+          <span class="method method-post">POST</span>
+          <span class="ep-path">/api/v1/auth/register</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-desc">Create a new user account. Returns access + refresh tokens immediately.</div>
+          <div class="code-label">Request body</div>
+          <div class="code-block">
+<span class="c">{</span><br>
+&nbsp;&nbsp;<span class="k">"firstName"</span>: <span class="s">"Mouad"</span>,<br>
+&nbsp;&nbsp;<span class="k">"lastName"</span>: <span class="s">"Ouhaddou"</span>,<br>
+&nbsp;&nbsp;<span class="k">"email"</span>: <span class="s">"mouad@example.com"</span>,<br>
+&nbsp;&nbsp;<span class="k">"password"</span>: <span class="s">"securepass123"</span><br>
+<span class="c">}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Login -->
+      <div class="endpoint-card" id="card-login" onclick="showResponse('login')">
+        <div class="ep-header">
+          <span class="method method-post">POST</span>
+          <span class="ep-path">/api/v1/auth/login</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-desc">Authenticate with email + password. Returns new token pair.</div>
+          <div class="code-label">Request body</div>
+          <div class="code-block">
+<span class="c">{</span><br>
+&nbsp;&nbsp;<span class="k">"email"</span>: <span class="s">"mouad@example.com"</span>,<br>
+&nbsp;&nbsp;<span class="k">"password"</span>: <span class="s">"securepass123"</span><br>
+<span class="c">}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Refresh -->
+      <div class="endpoint-card" id="card-refresh" onclick="showResponse('refresh')">
+        <div class="ep-header">
+          <span class="method method-post">POST</span>
+          <span class="ep-path">/api/v1/auth/refresh</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-desc">Rotate tokens. Old refresh token is invalidated. Prevents replay attacks.</div>
+          <div class="code-label">Request body</div>
+          <div class="code-block">
+<span class="c">{</span><br>
+&nbsp;&nbsp;<span class="k">"refreshToken"</span>: <span class="s">"550e8400-e29b..."</span><br>
+<span class="c">}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Me -->
+      <div class="endpoint-card" id="card-me" onclick="showResponse('me')">
+        <div class="ep-header">
+          <span class="method method-get">GET</span>
+          <span class="ep-path">/api/v1/me</span>
+        </div>
+        <div class="ep-body">
+          <div class="ep-desc">Protected endpoint. Returns current user info. 401 if no/invalid token.</div>
+          <div class="code-label">Request header</div>
+          <div class="code-block">
+Authorization: Bearer eyJhbGci...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Response panel -->
+    <div class="response-section">
+      <div class="response-panel">
+        <div class="response-bar" id="resp-bar">
+          <span class="status-badge status-201" id="resp-status">201 Created</span>
+          <span style="font-family:var(--mono);font-size:12px;color:var(--text2)" id="resp-endpoint">POST /api/v1/auth/register</span>
+          <span class="response-time">47ms</span>
+        </div>
+        <div class="response-body" id="resp-body">
+<span class="c">{</span><br>
+&nbsp;&nbsp;<span class="t-key">"accessToken"</span>: <span class="t-str">"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJtb3VhZEBleGFtcGxlLmNvbSIsImlhdCI6MTcxODAwMDAwMCwiZXhwIjoxNzE4MDAwOTAwfQ.xK8..."</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"refreshToken"</span>: <span class="t-str">"550e8400-e29b-41d4-a716-446655440000"</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"tokenType"</span>: <span class="t-str">"Bearer"</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"expiresIn"</span>: <span class="t-num">900000</span><br>
+<span class="c">}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREENSHOT 3 — SECURITY FLOW -->
+  <div class="section">
+    <div class="section-label">Screenshot 3 — Security filter chain</div>
+    <div class="section-title">Every request goes through this chain</div>
+
+    <div class="flow">
+      <div class="flow-step">HTTP Request</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step active-step">JwtAuthenticationFilter</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Extract Bearer token</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step active-step">HMAC-SHA256 verify</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Load UserDetails</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step active-step">Set SecurityContext</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">Controller</div>
+    </div>
+
+    <div style="margin-top:24px">
+      <div class="demo-terminal">
+        <div class="terminal-bar">
+          <div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div>
+          <span style="font-family:var(--mono);font-size:12px;color:var(--text2);margin-left:8px">JwtAuthenticationFilter.java</span>
+        </div>
+        <div class="terminal-body">
+<span class="t-out">// Extract token from Authorization header</span><br>
+<span class="t-key">String</span> jwt = authHeader.substring(<span class="t-num">7</span>);<br>
+<span class="t-key">String</span> userEmail = jwtUtil.<span class="t-cmd">extractUsername</span>(jwt);<br><br>
+<span class="t-out">// Validate against UserDetails</span><br>
+<span class="t-key">if</span> (jwtUtil.<span class="t-cmd">isTokenValid</span>(jwt, userDetails)) {<br>
+&nbsp;&nbsp;UsernamePasswordAuthenticationToken authToken =<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="t-key">new</span> <span class="t-cmd">UsernamePasswordAuthenticationToken</span>(<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;userDetails, <span class="t-num">null</span>, userDetails.<span class="t-cmd">getAuthorities</span>()<br>
+&nbsp;&nbsp;&nbsp;&nbsp;);<br>
+&nbsp;&nbsp;SecurityContextHolder.<span class="t-cmd">getContext</span>().<span class="t-cmd">setAuthentication</span>(authToken);<br>
+}<br>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREENSHOT 4 — DOCKER COMPOSE -->
+  <div class="section">
+    <div class="section-label">Screenshot 4 — One command to run</div>
+    <div class="section-title">Up and running in 5 minutes</div>
+    <div class="demo-terminal">
+      <div class="terminal-bar">
+        <div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div>
+        <span style="font-family:var(--mono);font-size:12px;color:var(--text2);margin-left:8px">Terminal — jwt-security-starter</span>
+      </div>
+      <div class="terminal-body">
+<span class="t-prompt">$</span> <span class="t-cmd">cp .env.example .env</span><br>
+<span class="t-prompt">$</span> <span class="t-cmd">docker compose up -d</span><br>
+<span class="t-out">[+] Running 2/2</span><br>
+<span class="t-success"> ✔ Container jwtdb &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Started &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;0.8s</span><br>
+<span class="t-success"> ✔ Container jwt-app &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Started &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2.1s</span><br><br>
+<span class="t-prompt">$</span> <span class="t-cmd">curl localhost:8080/actuator/health</span><br>
+<span class="t-success">{<span class="t-key">"status"</span>:<span class="t-str">"UP"</span>}</span><br><br>
+<span class="t-out">✓ API ready at http://localhost:8080</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREENSHOT 5 — TESTS -->
+  <div class="section">
+    <div class="section-label">Screenshot 5 — Test suite</div>
+    <div class="section-title">4 integration tests · H2 in-memory · No Docker needed</div>
+    <div class="demo-terminal">
+      <div class="terminal-bar">
+        <div class="dot dot-red"></div><div class="dot dot-amber"></div><div class="dot dot-green"></div>
+        <span style="font-family:var(--mono);font-size:12px;color:var(--text2);margin-left:8px">mvn test</span>
+      </div>
+      <div class="terminal-body">
+<span class="t-out">[INFO] Running com.starter.security.AuthServiceTest</span><br>
+<span class="t-success">[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0</span><br><br>
+<span class="t-out">  ✔ register_shouldReturnTokens &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(0.312s)</span><br>
+<span class="t-out">  ✔ register_duplicateEmail_shouldThrow &nbsp;&nbsp;&nbsp;(0.089s)</span><br>
+<span class="t-out">  ✔ login_validCredentials_shouldReturnTokens (0.145s)</span><br>
+<span class="t-out">  ✔ refresh_validToken_shouldRotateTokens &nbsp;(0.201s)</span><br><br>
+<span class="t-success">[INFO] BUILD SUCCESS</span><br>
+<span class="t-out">[INFO] Total time: 8.342s</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SECURITY FEATURES -->
+  <div class="section">
+    <div class="section-label">Security features</div>
+    <div class="section-title">Banking-grade security patterns</div>
+    <div class="security-grid">
+      <div class="sec-card">
+        <div class="sec-icon">🔐</div>
+        <div class="sec-title">HMAC-SHA256</div>
+        <div class="sec-desc">Same signing algorithm used in enterprise banking gateways. 256-bit secret key.</div>
+      </div>
+      <div class="sec-card">
+        <div class="sec-icon">🔄</div>
+        <div class="sec-title">Token rotation</div>
+        <div class="sec-desc">Refresh tokens are rotated on every use. Old token invalidated immediately. Prevents replay attacks.</div>
+      </div>
+      <div class="sec-card">
+        <div class="sec-icon">🛡️</div>
+        <div class="sec-title">Stateless</div>
+        <div class="sec-desc">No server-side session. CSRF disabled. Scales horizontally without sticky sessions.</div>
+      </div>
+      <div class="sec-card">
+        <div class="sec-icon">🔑</div>
+        <div class="sec-title">BCrypt passwords</div>
+        <div class="sec-desc">Strength 10. Salted. Industry standard. Never store plain text.</div>
+      </div>
+      <div class="sec-card">
+        <div class="sec-icon">👤</div>
+        <div class="sec-title">RBAC</div>
+        <div class="sec-desc">ROLE_USER / ROLE_ADMIN. @PreAuthorize on any method. Extensible to custom roles.</div>
+      </div>
+      <div class="sec-card">
+        <div class="sec-icon">⚡</div>
+        <div class="sec-title">15 min access TTL</div>
+        <div class="sec-desc">Short-lived access tokens. 7-day refresh. Configurable via environment variables.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CTA -->
+  <div class="section" style="text-align:center; border-bottom:none;">
+    <div class="section-label">Get the starter</div>
+    <div class="section-title">Ready to ship auth today?</div>
+    <p style="font-family:var(--mono);font-size:13px;color:var(--text2);margin-bottom:8px">Single-developer license · Use in one commercial project</p>
+    <a href="https://ouhaddou2.gumroad.com/l/bujfsj" class="buy-btn" target="_blank">
+      Get it on Gumroad — €39 →
+    </a>
+    <p style="font-family:var(--mono);font-size:11px;color:var(--text3);margin-top:16px">
+      Questions? <a href="mailto:mouad.ouhaddou@gmail.com" style="color:var(--green)">mouad.ouhaddou@gmail.com</a>
+    </p>
+  </div>
+
+</div>
+
+<div class="footer">
+  Built by <a href="https://linkedin.com/in/mouad-ouhaddou-18a81939">Mouad Ouhaddou</a> — Tech Lead Java · BNP Paribas · HSBC · CACIB
+</div>
+
+<script>
+const responses = {
+  register: {
+    status: '201 Created', cls: 'status-201', ep: 'POST /api/v1/auth/register',
+    body: `<span class="c">{</span><br>
+&nbsp;&nbsp;<span class="t-key">"accessToken"</span>: <span class="t-str">"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJtb3VhZEBleGFtcGxlLmNvbSIsImlhdCI6MTcxODAwMDAwMCwiZXhwIjoxNzE4MDAwOTAwfQ.xK8..."</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"refreshToken"</span>: <span class="t-str">"550e8400-e29b-41d4-a716-446655440000"</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"tokenType"</span>: <span class="t-str">"Bearer"</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"expiresIn"</span>: <span class="t-num">900000</span><br>
+<span class="c">}</span>`
+  },
+  login: {
+    status: '200 OK', cls: 'status-200', ep: 'POST /api/v1/auth/login',
+    body: `<span class="c">{</span><br>
+&nbsp;&nbsp;<span class="t-key">"accessToken"</span>: <span class="t-str">"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJtb3VhZEBleGFtcGxlLmNvbSIsImlhdCI6MTcxODAwMTAwMCwiZXhwIjoxNzE4MDAxOTAwfQ.mP3..."</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"refreshToken"</span>: <span class="t-str">"7c9e6679-7425-40de-944b-e07fc1f90ae7"</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"tokenType"</span>: <span class="t-str">"Bearer"</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"expiresIn"</span>: <span class="t-num">900000</span><br>
+<span class="c">}</span>`
+  },
+  refresh: {
+    status: '200 OK', cls: 'status-200', ep: 'POST /api/v1/auth/refresh',
+    body: `<span class="t-out">// Old refresh token invalidated. New pair issued.</span><br>
+<span class="c">{</span><br>
+&nbsp;&nbsp;<span class="t-key">"accessToken"</span>: <span class="t-str">"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJtb3VhZEBleGFtcGxlLmNvbSIsImlhdCI6MTcxODAwMjAwMCwiZXhwIjoxNzE4MDAyOTAwfQ.nQ9..."</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"refreshToken"</span>: <span class="t-str">"a87ff679-a2f3-4e61-8329-7a6ca0e58a96"</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"tokenType"</span>: <span class="t-str">"Bearer"</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"expiresIn"</span>: <span class="t-num">900000</span><br>
+<span class="c">}</span>`
+  },
+  me: {
+    status: '200 OK', cls: 'status-200', ep: 'GET /api/v1/me',
+    body: `<span class="t-out">// With valid Bearer token:</span><br>
+<span class="c">{</span><br>
+&nbsp;&nbsp;<span class="t-key">"username"</span>: <span class="t-str">"mouad@example.com"</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"authorities"</span>: <span class="t-str">"[ROLE_USER]"</span><br>
+<span class="c">}</span><br><br>
+<span class="t-out">// Without token → 401:</span><br>
+<span class="c">{</span><br>
+&nbsp;&nbsp;<span class="t-key">"status"</span>: <span class="t-num">401</span>,<br>
+&nbsp;&nbsp;<span class="t-key">"detail"</span>: <span class="t-str">"Invalid credentials"</span><br>
+<span class="c">}</span>`
+  }
+};
+
+function showResponse(key) {
+  document.querySelectorAll('.endpoint-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('card-' + key).classList.add('active');
+  const r = responses[key];
+  const sb = document.getElementById('resp-status');
+  sb.textContent = r.status;
+  sb.className = 'status-badge ' + r.cls;
+  document.getElementById('resp-endpoint').textContent = r.ep;
+  document.getElementById('resp-body').innerHTML = r.body;
+}
+</script>
+</body>
+</html>
